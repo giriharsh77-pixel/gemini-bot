@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gemini AI Chatbot</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #e2ddd4;
+    --accent: #1a73e8;
+    --accent2: #ea4335;
+    --accent3: #34a853;
+    --accent4: #fbbc04;
+    --text: #1c1b1a;
+    --text-muted: #7a7570;
+    --user-bg: #1a73e8;
+    --ai-bg: #ffffff;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  /* ===== SETUP SCREEN ===== */
+  #setup-screen {
+    position: fixed; inset: 0; z-index: 200;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+
+  .setup-wrap {
+    display: flex;
+    gap: 0;
+    max-width: 820px;
+    width: 100%;
+    background: var(--surface);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    border: 1px solid var(--border);
+  }
+
+  .setup-left {
+    background: linear-gradient(160deg, #1a73e8 0%, #0d47a1 100%);
+    padding: 48px 36px;
+    width: 42%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .setup-left::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; right: -60px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .setup-left::before {
+    content: '';
+    position: absolute;
+    top: -40px; left: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .gemini-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: white;
+    line-height: 1.1;
+    position: relative; z-index: 1;
+  }
+
+  .gemini-logo span {
+    display: block;
+    font-size: 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    opacity: 0.8;
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .setup-features {
+    position: relative; z-index: 1;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .setup-features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255,255,255,0.85);
+    font-size: 0.82rem;
+  }
+
+  .feat-icon {
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .setup-right {
+    padding: 48px 40px;
+    flex: 1;
+  }
+
+  .setup-right h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.7rem;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .setup-right p {
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+
+  .field-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .field-wrap {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .field-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 13px 42px 13px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+  }
+
+  .eye-btn {
+    position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    cursor: pointer; font-size: 16px; color: var(--text-muted);
+  }
+
+  .model-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    padding: 12px 16px;
+    outline: none;
+    margin-bottom: 24px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%237a7570' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .model-select:focus { border-color: var(--accent); }
+
+  .launch-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    box-shadow: 0 4px 16px rgba(26,115,232,0.3);
+  }
+
+  .launch-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(26,115,232,0.4);
+  }
+
+  .api-link {
+    display: block;
+    text-align: center;
+    margin-top: 14px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .api-link a { color: var(--accent); text-decoration: none; }
+  .api-link a:hover { text-decoration: underline; }
+
+  /* ===== HEADER ===== */
+  header {
+    position: relative; z-index: 10;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    box-shadow: var(--shadow);
+  }
+
+  .header-brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .gemini-g {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  /* Gemini star icon */
+  .gemini-star {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, #4285f4, #ea4335, #fbbc04, #34a853);
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+
+  .brand-info h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    color: var(--text);
+  }
+
+  .brand-info .model-tag {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  .header-right {
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: #e8f5e9;
+    border: 1px solid #c8e6c9;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 0.65rem;
+    color: #2e7d32;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #34a853;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  .clear-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .clear-btn:hover { background: #fce8e6; color: var(--accent2); border-color: #f5c6c2; }
+
+  /* ===== CHAT AREA ===== */
+  #chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: relative; z-index: 1;
+    scroll-behavior: smooth;
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+    align-self: center;
+    box-sizing: border-box;
+  }
+
+  /* Make chat area fill full width */
+  #chat-wrapper {
+    flex: 1;
+    overflow-y: auto;
+    position: relative; z-index: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #chat-area::-webkit-scrollbar { width: 5px; }
+  #chat-area::-webkit-scrollbar-track { background: transparent; }
+  #chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Welcome */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 20px;
+    text-align: center;
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  .welcome-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #e8f0fe, #d2e3fc);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px rgba(26,115,232,0.15);
+  }
+
+  .welcome h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .welcome p {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    max-width: 420px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+
+  .chips {
+    display: flex; flex-wrap: wrap;
+    gap: 8px; justify-content: center;
+    max-width: 600px;
+  }
+
+  .chip {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 0.78rem;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+  }
+
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #e8f0fe;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(26,115,232,0.15);
+  }
+
+  /* Messages */
+  .message {
+    display: flex;
+    gap: 14px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .message.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    margin-top: 2px;
+    box-shadow: var(--shadow);
+  }
+
+  .avatar.user-av {
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .avatar.ai-av {
+    background: white;
+    border: 1.5px solid var(--border);
+    font-size: 18px;
+  }
+
+  .bubble-wrap { max-width: 78%; display: flex; flex-direction: column; }
+  .message.user .bubble-wrap { align-items: flex-end; }
+
+  .bubble-sender {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    padding: 0 4px;
+  }
+
+  .bubble {
+    padding: 14px 18px;
+    border-radius: 18px;
+    font-size: 0.85rem;
+    line-height: 1.75;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  .message.user .bubble {
+    background: var(--user-bg);
+    color: white;
+    border-color: transparent;
+    border-radius: 18px 4px 18px 18px;
+    box-shadow: 0 4px 16px rgba(26,115,232,0.25);
+  }
+
+  .message.ai .bubble {
+    background: var(--ai-bg);
+    border-radius: 4px 18px 18px 18px;
+  }
+
+  .bubble img {
+    max-width: 100%;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    display: block;
+    border: 1px solid var(--border);
+  }
+
+  .search-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-top: 10px;
+    font-size: 0.65rem;
+    color: #2e7d32;
+    background: #e8f5e9;
+    border: 1px solid #c8e6c9;
+    border-radius: 10px;
+    padding: 3px 10px;
+    font-weight: 500;
+  }
+
+  /* Typing */
+  .typing-bubble {
+    display: flex; gap: 5px; align-items: center;
+    padding: 16px 20px;
+    background: var(--ai-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px 18px 18px 18px;
+    box-shadow: var(--shadow);
+    width: fit-content;
+  }
+
+  .t-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: tdot 1.3s infinite;
+    opacity: 0.4;
+  }
+  .t-dot:nth-child(2) { animation-delay: 0.2s; }
+  .t-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes tdot {
+    0%,100% { transform: translateY(0); opacity: 0.4; }
+    50% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* ===== INPUT AREA ===== */
+  .input-zone {
+    position: relative; z-index: 10;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 16px 24px 20px;
+    flex-shrink: 0;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.04);
+  }
+
+  .input-inner {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  #img-preview-wrap {
+    display: none;
+    margin-bottom: 12px;
+    position: relative;
+    width: fit-content;
+  }
+
+  #img-preview-wrap img {
+    height: 72px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    display: block;
+  }
+
+  .remove-img-btn {
+    position: absolute; top: -7px; right: -7px;
+    width: 20px; height: 20px;
+    background: var(--accent2);
+    border: 2px solid white;
+    border-radius: 50%;
+    color: white;
+    font-size: 10px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+    box-shadow: var(--shadow);
+  }
+
+  .input-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 10px 10px 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,115,232,0.1);
+    background: var(--surface);
+  }
+
+  #user-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    resize: none;
+    max-height: 130px;
+    line-height: 1.6;
+    padding: 3px 0;
+  }
+
+  #user-input::placeholder { color: var(--text-muted); }
+
+  .action-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-muted);
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    font-size: 17px;
+  }
+
+  .action-btn:hover {
+    background: #e8f0fe;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #send-btn {
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    font-size: 18px;
+    box-shadow: 0 2px 10px rgba(26,115,232,0.3);
+  }
+
+  #send-btn:hover { transform: scale(1.05); box-shadow: 0 4px 14px rgba(26,115,232,0.4); }
+  #send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .input-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding: 0 2px;
+  }
+
+  .input-hint {
+    font-size: 0.67rem;
+    color: var(--text-muted);
+  }
+
+  .powered-by {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 0.67rem;
+    color: var(--text-muted);
+  }
+
+  /* Formatting */
+  .bubble strong { font-weight: 600; }
+  .bubble em { font-style: italic; }
+  .bubble code {
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    border: 1px solid var(--border);
+  }
+  .message.user .bubble code { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.3); }
+
+  .bubble ul, .bubble ol { padding-left: 20px; margin: 6px 0; }
+  .bubble li { margin-bottom: 4px; }
+
+  /* Error */
+  .error-msg {
+    background: #fce8e6;
+    border: 1px solid #f5c6c2;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.8rem;
+    color: #c62828;
+  }
+
+  @media (max-width: 600px) {
+    .setup-left { display: none; }
+    .setup-wrap { max-width: 100%; }
+    .setup-right { padding: 32px 24px; }
+    #chat-area { padding: 20px 16px; }
+    .bubble-wrap { max-width: 88%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-wrap">
+    <div class="setup-left">
+      <div class="gemini-logo">
+        ✦ Gemini<span>AI Chatbot</span>
+      </div>
+      <ul class="setup-features">
+        <li><div class="feat-icon">🧠</div> General knowledge Q&A</li>
+        <li><div class="feat-icon">📰</div> Current affairs & live news</li>
+        <li><div class="feat-icon">🖼️</div> Image understanding (multimodal)</li>
+        <li><div class="feat-icon">🔑</div> Free API — no credit card needed</li>
+        <li><div class="feat-icon">🌐</div> Powered by Google Gemini</li>
+      </ul>
+    </div>
+    <div class="setup-right">
+      <h2>Get Started</h2>
+      <p>Enter your free Google Gemini API key to launch your multimodal chatbot for general knowledge and current affairs.</p>
+
+      <label class="field-label">Your Gemini API Key</label>
+      <div class="field-wrap">
+        <input type="password" id="api-key-input" placeholder="AIza..." />
+        <button class="eye-btn" onclick="toggleKey()" title="Show/hide key">👁️</button>
+      </div>
+
+      <label class="field-label">Model</label>
+      <select class="model-select" id="model-select">
+        <option value="gemini-2.0-flash">gemini-2.0-flash (Recommended · Fast & Free)</option>
+        <option value="gemini-1.5-flash">gemini-1.5-flash (Stable · Free tier)</option>
+        <option value="gemini-1.5-pro">gemini-1.5-pro (Advanced · Limited free)</option>
+      </select>
+
+      <button class="launch-btn" onclick="startChat()">✦ Launch Chatbot</button>
+      <div class="api-link">
+        Don't have a key? Get one free at <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<header>
+  <div class="header-brand">
+    <div class="gemini-g">
+      <div class="gemini-star"></div>
+    </div>
+    <div class="brand-info">
+      <h1>Gemini Chatbot</h1>
+      <div class="model-tag" id="model-tag">gemini-2.0-flash</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>Free API</div>
+    <button class="clear-btn" onclick="clearChat()">🗑 Clear</button>
+  </div>
+</header>
+
+<div id="chat-wrapper">
+  <div id="chat-area">
+    <div class="welcome" id="welcome-screen">
+      <div class="welcome-icon">✦</div>
+      <h2>Hello! I'm Gemini.</h2>
+      <p>Ask me anything — general knowledge, current events, or upload an image for analysis. Powered by Google's free Gemini API.</p>
+      <div class="chips">
+        <div class="chip" onclick="useChip(this)">🌍 Latest world news today</div>
+        <div class="chip" onclick="useChip(this)">🏏 Cricket latest scores</div>
+        <div class="chip" onclick="useChip(this)">🚀 Recent space discoveries</div>
+        <div class="chip" onclick="useChip(this)">💡 Explain how AI works</div>
+        <div class="chip" onclick="useChip(this)">📈 Global economy in 2025</div>
+        <div class="chip" onclick="useChip(this)">🇮🇳 India current affairs</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="input-zone">
+  <div class="input-inner">
+    <div id="img-preview-wrap">
+      <img id="img-preview" src="" alt="preview" />
+      <button class="remove-img-btn" onclick="removeImg()">✕</button>
+    </div>
+    <div class="input-box">
+      <textarea id="user-input" placeholder="Ask about news, facts, history, science — or upload an image…"
+        rows="1" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+      <label for="img-upload" class="action-btn" title="Upload image">🖼️</label>
+      <input type="file" id="img-upload" accept="image/*" style="display:none" onchange="handleImg(event)"/>
+      <button id="send-btn" onclick="send()" title="Send message">➤</button>
+    </div>
+    <div class="input-footer">
+      <div class="input-hint">Shift+Enter for new line · Supports JPG, PNG, WEBP, GIF</div>
+      <div class="powered-by">✦ Google Gemini</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let API_KEY = '';
+  let MODEL = 'gemini-2.0-flash';
+  let history = []; // [{role, parts}]
+  let pendingImg = null; // {base64, mimeType}
+  let loading = false;
+
+  // ---- Setup ----
+  function toggleKey() {
+    const inp = document.getElementById('api-key-input');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  function startChat() {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key || key.length < 10) { alert('Please enter a valid Gemini API key.'); return; }
+    API_KEY = key;
+    MODEL = document.getElementById('model-select').value;
+    document.getElementById('model-tag').textContent = MODEL;
+    document.getElementById('setup-screen').style.display = 'none';
+  }
+
+  // ---- UI Helpers ----
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 130) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  }
+
+  function useChip(el) {
+    const text = el.textContent.replace(/^\S+\s/, '').trim();
+    document.getElementById('user-input').value = text;
+    send();
+  }
+
+  function handleImg(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const dataUrl = ev.target.result;
+      pendingImg = { base64: dataUrl.split(',')[1], mimeType: file.type };
+      document.getElementById('img-preview').src = dataUrl;
+      document.getElementById('img-preview-wrap').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeImg() {
+    pendingImg = null;
+    document.getElementById('img-preview-wrap').style.display = 'none';
+    document.getElementById('img-upload').value = '';
+  }
+
+  function clearChat() {
+    history = [];
+    const ca = document.getElementById('chat-area');
+    ca.innerHTML = '';
+    const welcome = document.createElement('div');
+    welcome.className = 'welcome';
+    welcome.id = 'welcome-screen';
+    welcome.innerHTML = `
+      <div class="welcome-icon">✦</div>
+      <h2>Hello! I'm Gemini.</h2>
+      <p>Ask me anything — general knowledge, current events, or upload an image for analysis. Powered by Google's free Gemini API.</p>
+      <div class="chips">
+        <div class="chip" onclick="useChip(this)">🌍 Latest world news today</div>
+        <div class="chip" onclick="useChip(this)">🏏 Cricket latest scores</div>
+        <div class="chip" onclick="useChip(this)">🚀 Recent space discoveries</div>
+        <div class="chip" onclick="useChip(this)">💡 Explain how AI works</div>
+        <div class="chip" onclick="useChip(this)">📈 Global economy in 2025</div>
+        <div class="chip" onclick="useChip(this)">🇮🇳 India current affairs</div>
+      </div>`;
+    ca.appendChild(welcome);
+  }
+
+  function removeWelcome() {
+    const w = document.getElementById('welcome-screen');
+    if (w) w.remove();
+  }
+
+  function appendMsg(role, text, imgData) {
+    removeWelcome();
+    const ca = document.getElementById('chat-area');
+    const wrap = document.createElement('div');
+    wrap.className = `message ${role}`;
+
+    const av = document.createElement('div');
+    av.className = `avatar ${role === 'user' ? 'user-av' : 'ai-av'}`;
+    av.textContent = role === 'user' ? 'U' : '✦';
+
+    const bw = document.createElement('div');
+    bw.className = 'bubble-wrap';
+
+    const sender = document.createElement('div');
+    sender.className = 'bubble-sender';
+    sender.textContent = role === 'user' ? 'You' : 'Gemini';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    if (imgData) {
+      const img = document.createElement('img');
+      img.src = `data:${imgData.mimeType};base64,${imgData.base64}`;
+      bubble.appendChild(img);
+    }
+
+    const content = document.createElement('div');
+    content.innerHTML = formatText(text);
+    bubble.appendChild(content);
+
+    bw.appendChild(sender);
+    bw.appendChild(bubble);
+    wrap.appendChild(av);
+    wrap.appendChild(bw);
+    ca.appendChild(wrap);
+    ca.scrollTop = ca.scrollHeight;
+
+    return bubble;
+  }
+
+  function appendError(msg) {
+    removeWelcome();
+    const ca = document.getElementById('chat-area');
+    const el = document.createElement('div');
+    el.className = 'error-msg';
+    el.textContent = '⚠️ ' + msg;
+    ca.appendChild(el);
+    ca.scrollTop = ca.scrollHeight;
+  }
+
+  function showTyping() {
+    removeWelcome();
+    const ca = document.getElementById('chat-area');
+    const wrap = document.createElement('div');
+    wrap.className = 'message ai';
+    wrap.id = 'typing-row';
+
+    const av = document.createElement('div');
+    av.className = 'avatar ai-av';
+    av.textContent = '✦';
+
+    const bw = document.createElement('div');
+    bw.className = 'bubble-wrap';
+
+    const sender = document.createElement('div');
+    sender.className = 'bubble-sender';
+    sender.textContent = 'Gemini';
+
+    const t = document.createElement('div');
+    t.className = 'typing-bubble';
+    for (let i = 0; i < 3; i++) {
+      const d = document.createElement('div');
+      d.className = 't-dot';
+      t.appendChild(d);
+    }
+
+    bw.appendChild(sender);
+    bw.appendChild(t);
+    wrap.appendChild(av);
+    wrap.appendChild(bw);
+    ca.appendChild(wrap);
+    ca.scrollTop = ca.scrollHeight;
+  }
+
+  function hideTyping() {
+    const el = document.getElementById('typing-row');
+    if (el) el.remove();
+  }
+
+  function formatText(text) {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^### (.+)$/gm, '<strong>$1</strong>')
+      .replace(/^## (.+)$/gm, '<strong>$1</strong>')
+      .replace(/^# (.+)$/gm, '<strong>$1</strong>')
+      .replace(/^[•\-] (.+)$/gm, '• $1')
+      .replace(/\n/g, '<br/>');
+  }
+
+  // ---- API Call ----
+  async function send() {
+    if (loading) return;
+    const input = document.getElementById('user-input');
+    const text = input.value.trim();
+    if (!text && !pendingImg) return;
+    if (!API_KEY) { alert('Please set up your API key first.'); return; }
+
+    loading = true;
+    document.getElementById('send-btn').disabled = true;
+
+    // Build user parts for Gemini
+    const parts = [];
+    const imgSnapshot = pendingImg ? { ...pendingImg } : null;
+
+    if (imgSnapshot) {
+      parts.push({ inline_data: { mime_type: imgSnapshot.mimeType, data: imgSnapshot.base64 } });
+    }
+    if (text) parts.push({ text });
+
+    // Show in UI
+    appendMsg('user', text || '(Image)', imgSnapshot);
+
+    // Clear input
+    input.value = '';
+    input.style.height = 'auto';
+    removeImg();
+
+    // Add to history
+    history.push({ role: 'user', parts });
+
+    showTyping();
+
+    try {
+      const systemInstruction = {
+        parts: [{
+          text: `You are Gemini, a helpful multimodal AI assistant specializing in:
+1. General knowledge — science, history, geography, culture, sports, etc.
+2. Current affairs — provide the most up-to-date information you know. If asked about recent events, give your best knowledge and note when your data may be limited.
+3. Image analysis — describe and answer questions about any uploaded images in detail.
+
+Be accurate, engaging, and concise. Use **bold** for key terms. When listing items, use bullet points. Today's date context: 2025-2026.`
+        }]
+      };
+
+      const requestBody = {
+        system_instruction: systemInstruction,
+        contents: history,
+        generationConfig: {
+          maxOutputTokens: 1024,
+          temperature: 0.7,
+          topP: 0.95,
+        }
+      };
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      });
+
+      const data = await res.json();
+      hideTyping();
+
+      if (data.error) {
+        throw new Error(data.error.message || 'API error');
+      }
+
+      // Extract response text
+      const candidate = data.candidates?.[0];
+      if (!candidate) throw new Error('No response from Gemini. Check your API key and quota.');
+
+      const replyText = candidate.content?.parts
+        ?.filter(p => p.text)
+        .map(p => p.text)
+        .join('') || 'I could not generate a response.';
+
+      const bubble = appendMsg('ai', replyText, null);
+
+      // Add search note for news-related queries
+      const newsKeywords = ['news', 'current', 'latest', 'today', 'recent', 'now', '2025', '2026'];
+      const isNewsQuery = newsKeywords.some(k => text.toLowerCase().includes(k));
+      if (isNewsQuery) {
+        const tag = document.createElement('div');
+        tag.className = 'search-tag';
+        tag.innerHTML = '📡 Based on Gemini\'s knowledge';
+        bubble.appendChild(tag);
+      }
+
+      // Add to history
+      history.push({ role: 'model', parts: [{ text: replyText }] });
+
+    } catch (err) {
+      hideTyping();
+      let errMsg = err.message;
+      if (errMsg.includes('API_KEY_INVALID') || errMsg.includes('API key')) {
+        errMsg = 'Invalid API key. Please check your key at aistudio.google.com.';
+      } else if (errMsg.includes('quota') || errMsg.includes('RESOURCE_EXHAUSTED')) {
+        errMsg = 'Free quota exceeded. Wait a moment and try again.';
+      } else if (errMsg.includes('SAFETY')) {
+        errMsg = 'Response blocked by safety filters. Please rephrase your question.';
+      }
+      appendError(errMsg);
+    }
+
+    loading = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+</script>
+</body>
+</html>
